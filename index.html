@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>勉強タイピング</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font-family:sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:8px 0 4px}.muted{color:#999;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+select,button,input{background:#1c1c1c;color:#eee;border:1px solid #444;border-radius:6px;padding:9px 12px;font-size:15px}
+button{cursor:pointer}button.primary{background:#eee;color:#111;border-color:#eee;font-weight:bold}
+button:disabled{opacity:.4;cursor:default}
+.card{background:#181818;border:1px solid #333;border-radius:10px;padding:20px}
+.progress{height:6px;background:#333;border-radius:3px;overflow:hidden;margin:8px 0 16px}
+.progress div{height:100%;background:#eee;width:0}
+#q{font-size:24px;line-height:1.8;min-height:90px;word-break:break-all}
+#q .done{color:#7dd87d}#q .cur{background:#333}
+#inp{width:100%;font-size:20px;padding:12px;margin-top:14px}
+.navrow{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.big{font-size:30px;font-weight:bold}
+.listitem{padding:10px 4px;border-bottom:1px solid #2a2a2a;line-height:1.7}
+.tag{color:#999;font-size:12px}
+</style></head><body><div class="wrap">
+<h1>勉強タイピング</h1>
+<div class="muted" id="counts"></div>
+<div class="row">
+<label>科目 <select id="course"></select></label>
+<label>範囲 <select id="range"><option value="all">全範囲</option><option value="weak">苦手・復習のみ</option></select></label>
+<label>測定 <select id="sec"><option value="60">60秒</option><option value="30">30秒</option><option value="0">時間なし</option></select></label>
+<button id="start" class="primary">スタート</button>
+<button id="listbtn">文章一覧</button>
+</div>
+<div class="card">
+<div class="muted" id="ptext"></div><div class="progress"><div id="pbar"></div></div>
+<div class="muted" id="meta">スタートを押してください。日本語文はIMEでそのまま入力できます。Tabキーで即リスタート。</div>
+<div id="ch" class="tag"></div>
+<div id="q"></div>
+<input id="inp" type="text" autocomplete="off" placeholder="ここに入力">
+<div id="result"></div>
+<div class="navrow"><button id="prev">← 戻る</button><span class="muted">Tab: リスタート</span><button id="next">次へ →</button></div>
+</div>
+<div id="list" hidden></div>
+</div>
+<script>
+const DATA={"財務会計理論": [{"ch": "第2章 財務会計総論", "id": "2-4", "text": "資産負債アプローチとは，資産と負債の差額として定義される純資産の一会計期間における変動額を利益として捉える考え方をいう。"}, {"ch": "第2章 財務会計総論", "id": "2-13", "text": "資本取引とは，企業の株主資本を直接的に増減させることを目的として行われる取引をいい，これにより株主資本が直接的に増減する。"}, {"ch": "第2章 財務会計総論", "id": "2-5", "text": "収益費用アプローチと資産負債アプローチは，いずれもクリーン・サープラス関係を前提としている。"}, {"ch": "第3章 収益と費用", "id": "3-4", "text": "このように，費用収益対応の原則は，適正な期間損益計算のために期間費用を決定する原則として機能する。"}, {"ch": "第3章 収益と費用", "id": "p3", "text": "売買目的有価証券とは，時価の変動により利益を得ることを目的として保有する有価証券をいう。"}, {"ch": "第4章 資産と負債", "id": "4-9", "text": "減価償却は，適正な費用配分を行うことによって，期間損益を適正に算定することを目的として行われる。"}, {"ch": "第4章 資産と負債", "id": "4-14", "text": "繰延資産は，適正な期間損益計算，すなわち，収益と費用の合理的な対応を図る見地から計上される。"}, {"ch": "第4章 資産と負債", "id": "4-19", "text": "将来の修繕に係る支出を引当金に計上する方法の論拠は，費用収益対応の原則に求められる。"}, {"ch": "第5章 概念フレームワーク", "id": "5-1", "text": "財務報告の目的は，投資家による企業成果の予測と企業価値の評価に役立つような，企業の財務状況の開示である。"}, {"ch": "第5章 概念フレームワーク", "id": "5-2", "text": "財務報告において提供される情報の中で，特に重要とされるものは投資の成果を示す利益情報である。"}, {"ch": "第5章 概念フレームワーク", "id": "5-11", "text": "資産は，過去の取引または事象の結果として，報告主体が支配している経済的資源と定義されている。"}, {"ch": "第5章 概念フレームワーク", "id": "5-4", "text": "投資家の役割は，開示された情報を利用して，自己の責任で将来の企業成果を予想し，現在の企業価値を評価することである。"}, {"ch": "第6章 純資産", "id": "6-10", "text": "評価・換算差額等は，資産性または負債性を有しないため，純資産の部に記載する。"}, {"ch": "第6章 純資産", "id": "6-11", "text": "純資産のうち報告主体の所有者である株主に帰属する部分である株主資本は，払込資本と留保利益から構成される。"}, {"ch": "第6章 純資産", "id": "6-12", "text": "新株予約権は，返済義務のある負債ではなく，負債の部に表示することは適当ではないため，純資産の部に記載する。"}, {"ch": "第6章 純資産", "id": "6-14", "text": "非支配株主持分は，返済義務のある負債ではなく，また，中間区分を設けることには問題があるため，純資産の部に記載する。"}, {"ch": "第7章 ストック・オプション等", "id": "7-8", "text": "付与したストック・オプションと，これに応じて提供されたサービスは，契約成立の時点において，等価で交換されていると考えられる。"}, {"ch": "第7章 ストック・オプション等", "id": "p62", "text": "退職に伴う数量の変動は，環境の変化等の企業が意図しない数量の変動であるため，その影響額を見直した期の損益として計上する。"}, {"ch": "第7章 ストック・オプション等", "id": "7-1", "text": "したがって，親会社が子会社において享受したサービスの消費を，親会社の個別財務諸表において費用として計上する。"}, {"ch": "第8章 退職給付", "id": "8-1", "text": "退職給付の性格は，労働の対価として支払われる賃金の後払いであり，基本的に勤務期間を通じた労働の提供に伴って発生するものである。"}, {"ch": "第8章 退職給付", "id": "p76", "text": "利息費用については，実際の資金調達活動による費用とは異なり，財務損益として認識すべきものではない。"}, {"ch": "第8章 退職給付", "id": "8-16", "text": "したがって，費用処理年数の変更に合理的な理由があると認められた場合には，会計方針の変更として取扱う。"}, {"ch": "第9章 金融商品", "id": "9-4", "text": "そのため，制度会計上は，財務構成要素アプローチが採用されている。"}, {"ch": "第9章 金融商品", "id": "9-16", "text": "子会社株式は，事業投資と同じく時価の変動を財務活動の成果とは捉えない。"}, {"ch": "第9章 金融商品", "id": "9-29", "text": "これは繰延ヘッジと呼ばれ，ヘッジ手段の損益認識時点をヘッジ対象の損益認識時点にあわせる方法である。"}, {"ch": "第9章 金融商品", "id": "9-29", "text": "これは時価ヘッジと呼ばれ，ヘッジ対象の損益認識時点をヘッジ手段の損益認識時点にあわせる方法である。"}, {"ch": "第10章 固定資産の減損", "id": "p114", "text": "そのため，固定資産の簿価切下げには回収可能価額が用いられる。"}, {"ch": "第10章 固定資産の減損", "id": "10-12", "text": "したがって，投資の清算及び再投資が行われたものとみて，公正価値たる時価をもって新しい取得原価とすべきであると説明される。"}, {"ch": "第11章 棚卸資産", "id": "11-8", "text": "以上より，後入先出法が適切な期間損益の計算に資するとは必ずしもいえないため，認められなくなった。"}, {"ch": "第11章 棚卸資産", "id": "11-2", "text": "この方法の背後には，仕入取引と代金決済取引とを独立した別個の取引とみる考え方がある。"}, {"ch": "第12章 資産除去債務", "id": "12-2", "text": "以上の理由から，「資産除去債務に関する会計基準」では資産負債の両建処理が採用されている。"}, {"ch": "第13章 リース", "id": "13-9", "text": "「リースに関する会計基準」では，すべてのリースについて，使用権資産に係る減価償却費とリース負債に係る利息相当額を別個に認識する。"}, {"ch": "第13章 リース", "id": "p136", "text": "これに対し，金融取引として扱う考え方は，これまでの投資がそのまま継続しており，それまでの成果は実現していないと捉えるものである。"}, {"ch": "第14章 研究開発とソフトウェア", "id": "14-7", "text": "そこで，研究開発の規模について企業間の比較可能性を担保するため，当該年度の研究開発費の総額を注記するものとしている。"}, {"ch": "第14章 研究開発とソフトウェア", "id": "p251", "text": "ソフトウェアの制作費は，その制作目的により，将来の収益との対応関係が異なるからである。"}, {"ch": "第15章 収益認識", "id": "15-11", "text": "増額部分は変動対価に該当するため，企業が権利を得ることとなる対価の額を見積る必要がある。"}, {"ch": "第15章 収益認識", "id": "15-15", "text": "そのため，返品されると見込まれる商品については収益を認識せず，これを除いた権利を得ると見込む対価の額で収益を認識する。"}, {"ch": "第15章 収益認識", "id": "15-4", "text": "ポイントは契約を締結しなければ受取れない重要な権利を顧客に提供するものであるため，顧客へのポイントの付与により履行義務が生じる。"}, {"ch": "第16章 連結財務諸表", "id": "p149", "text": "子会社の判定基準は，意思決定機関の支配の有無により判定する支配力基準による。"}, {"ch": "第16章 連結財務諸表", "id": "16-20", "text": "親会社説では非支配株主に配分する子会社の欠損を非支配株主が負担すべき額に限定する。"}, {"ch": "第16章 連結財務諸表", "id": "16-20", "text": "経済的単一体説では子会社の欠損を親会社と非支配株主の持分割合に応じてそれぞれに配分する。"}, {"ch": "第16章 連結財務諸表", "id": "p160", "text": "我が国では連結会計主体論として，親会社株主の立場を重視する親会社説を採用している。"}, {"ch": "第17章 法人税等", "id": "17-6", "text": "したがって，税効果会計の適用上，税務上の繰越欠損金は一時差異に準ずるものとして取扱う。"}, {"ch": "第17章 法人税等", "id": "p182", "text": "連結財務諸表固有の一時差異とは，連結決算手続の結果として生じる一時差異である。"}, {"ch": "第17章 法人税等", "id": "17-1", "text": "税効果会計を適用しない場合は，課税所得を基礎として計算された法人税等の額が税金費用として計上される。"}, {"ch": "第18章 外貨換算", "id": "18-15", "text": "一取引基準とは，外貨建取引と代金決済取引とを連続した一つの取引とみなして会計処理を行う考え方をいう。"}, {"ch": "第18章 外貨換算", "id": "18-15", "text": "二取引基準とは，外貨建取引と代金決済取引とを独立した別個の取引とみなして会計処理を行う考え方をいう。"}, {"ch": "第18章 外貨換算", "id": "18-13", "text": "外貨建自社発行新株予約権の決算時の円貨への換算は，発行時の為替相場による。"}, {"ch": "第19章 財務諸表", "id": "19-8", "text": "その結果，純利益が企業成果の予測を通じた企業価値評価に役立つものとなるため，リサイクリングが必要とされる。"}, {"ch": "第19章 財務諸表", "id": "p216", "text": "営業活動によるキャッシュ・フローを区別するのは，本業で生み出した資金の大きさを正確に表示するためである。"}, {"ch": "第19章 財務諸表", "id": "19-22", "text": "このように，直接法と間接法はそれぞれ長所が認められるため，選択適用とされている。"}, {"ch": "第20章 会計上の変更等", "id": "20-10", "text": "そのため，会計上の見積りの変更と同様に取扱い，遡及適用は行わない。"}, {"ch": "第20章 会計上の変更等", "id": "p221", "text": "臨時償却に関する従来の会計処理は，固定資産の耐用年数の変更等に関する影響額を，その変更期間で一時に認識するものであった。"}, {"ch": "第21章 期中財務諸表", "id": "p227", "text": "実績主義は，中間財務諸表を年度の財務諸表と同様に，投資家に対して将来の業績予測に資する情報を提供するものと位置付けている。"}, {"ch": "第22章 企業結合", "id": "22-2", "text": "「取得」は，ある企業が他の企業の支配を獲得するという経済的実態を有する。"}, {"ch": "第22章 企業結合", "id": "22-21", "text": "共通支配下の取引は，親会社の立場からは企業集団内における純資産等の移転取引として内部取引と考えられる。"}, {"ch": "第22章 企業結合", "id": "22-4", "text": "フレッシュ・スタート法とは，すべての結合当事企業の資産及び負債を企業結合時の時価に評価替えする方法をいう。"}, {"ch": "第23章 事業分離等", "id": "23-3", "text": "移転した事業に対し買戻しの条件が付されている場合は，事業分離後においても分離元企業の継続的関与がある場合に該当する。"}, {"ch": "第23章 事業分離等", "id": "p236", "text": "子会社を分離先企業として行われる事業分離は共通支配下の取引に該当する。"}, {"ch": "第23章 事業分離等", "id": "p267", "text": "一つは，投資が清算されたとみて，移転損益を認識する考え方である。"}], "企業法の趣旨": [{"ch": "第1章 企業法答案の書き方", "id": "book-kigyoho-01-ch01-q5000", "text": "取締役会に発行権限が認められる趣旨は、主として機動的な資金調達の便宜のためである。"}, {"ch": "第2章 機関", "id": "book-kigyoho-01-ch02-q5001", "text": "招集手続の趣旨は、株主に総会への出席の機会と準備の余裕を与えることにある。"}, {"ch": "第2章 機関", "id": "book-kigyoho-01-ch02-q5005", "text": "資本団体たる株式会社では、資本的貢献度に応じた扱いをする方がかえって平等であるからである。"}, {"ch": "第2章 機関", "id": "book-kigyoho-01-ch02-q5007", "text": "株主に議決権行使の機会を保障し、できるだけ多くの株主の意思を株主総会決議に反映させるためである。"}, {"ch": "第2章 機関", "id": "book-kigyoho-01-ch02-q5015", "text": "特別利害関係を有する取締役は、公正な議決権行使が期待できないためである。"}, {"ch": "第2章 機関", "id": "book-kigyoho-01-ch02-q5038", "text": "そこで、お手盛りを防止して会社の利益を保護するため、定款で定めるか株主総会決議で定めることとした。"}, {"ch": "第2章 機関", "id": "book-kigyoho-01-ch02-q5041", "text": "役員等に高額の賠償責任を負わせたのでは、経営が萎縮してしまいかえって株主に不利益を与えるおそれがあるためである。"}, {"ch": "第2章 機関", "id": "book-kigyoho-01-ch02-q5042", "text": "役員等がなれ合い、役員等の会社に対する責任追及が不問に付されてしまう危険があるためである。"}, {"ch": "第3章 株式", "id": "book-kigyoho-01-ch03-q5001", "text": "多数決の濫用や代表者の恣意的な業務執行行為から少数株主を保護し、株式投資を促すためである。"}, {"ch": "第3章 株式", "id": "book-kigyoho-01-ch03-q5007", "text": "会社にとって好ましくない者が株式取得によって対会社関係に入ってくることを防止するためである。"}, {"ch": "第3章 株式", "id": "book-kigyoho-01-ch03-q5017", "text": "株主名簿制度を設けた趣旨は会社の事務処理の便宜を図ることにある。"}, {"ch": "第3章 株式", "id": "book-kigyoho-01-ch03-q5024", "text": "株主総会の決議を経ずに、キャッシュ・アウトを行う要請に応えるためである。"}, {"ch": "第4章 設立", "id": "book-kigyoho-01-ch04-q5000", "text": "目的財産の過大な評価による不当な株式付与により、会社の財産的基礎を害するとともに、金銭出資者を害するからである。"}, {"ch": "第4章 設立", "id": "book-kigyoho-01-ch04-q5036", "text": "会社の資金が確保されたと信じた会社債権者の保護の必要性である。"}, {"ch": "第5章 資金調達", "id": "book-kigyoho-01-ch05-q5001", "text": "支配株主の変更は合併・株式交換等に準じる会社の基礎の変更であって、株主に影響があるからである。"}, {"ch": "第5章 資金調達", "id": "book-kigyoho-01-ch05-q5004", "text": "社債の発行は本質的には借入れであり、業務執行の一環であるからである。"}, {"ch": "第6章 株式会社の計算等", "id": "book-kigyoho-01-ch06-q5001", "text": "資本金の額の減少は、会社の一部清算の性格を有し、株主の利益に重大な影響を与えるからである。"}, {"ch": "第6章 株式会社の計算等", "id": "book-kigyoho-01-ch06-q5005", "text": "剰余金の配当は、株主にとって重大な関心事であるので、株主のコントロールを及ぼすのが適当だからである。"}, {"ch": "第6章 株式会社の計算等", "id": "book-kigyoho-01-ch06-q5019", "text": "減少した準備金が、減額がより困難な資本金となるので、会社債権者に重大な影響を与えないからである。"}, {"ch": "第7章 持分会社", "id": "book-kigyoho-01-ch07-q5003", "text": "会社債権者の保護のためである（合同会社には無限責任社員が存在しないため、株式会社と同様の規制が必要となる）。"}, {"ch": "第8章 事業譲渡", "id": "book-kigyoho-01-ch08-q5003", "text": "商号が続用された場合、債権者は事業主体について誤認することがあるから、この債権者の誤認を救済するためである。"}, {"ch": "第9章 組織再編", "id": "book-kigyoho-01-ch09-q5000", "text": "組織再編行為がなされると、当事会社の株主が会社の資産状況や組織再編行為の条件に重大な利害関係を有するからである。"}, {"ch": "第9章 組織再編", "id": "book-kigyoho-01-ch09-q5002", "text": "簡易組織再編の場合、株主への影響が小さいので、株主総会決議を要求しなくても株主保護に欠けるところがないからである。"}, {"ch": "第9章 組織再編", "id": "book-kigyoho-01-ch09-q5004", "text": "組織再編行為によって当事会社の債権者が重大な影響を受けるおそれがあるので、保護の必要があるためである。"}, {"ch": "第11章 会社法総則", "id": "book-kigyoho-01-ch11-q5001", "text": "支配人は、会社と委任関係にある取締役と異なり、会社と雇用関係にあるので、営業主のために専心勤務すべきであるからである。"}], "管理会計理論": [{"ch": "第1章 費目別計算・製造間接費", "id": "1-17", "text": "固定費率とは，全部原価計算において，固定製造間接費を製品原価に算入するための人為的な変動費化の手段に過ぎない。"}, {"ch": "第2章 部門別計算・個別原価計算", "id": "2-2", "text": "部門別計算の目的は，正確な製品原価の計算と機能別，責任区分別の原価管理である。"}, {"ch": "第3章 総合原価計算", "id": "3-12", "text": "総合原価計算が多くの仮定のもとに成立していることは確かであり，非累加法や平均法もそれらの仮定の一つである。"}, {"ch": "第3章 総合原価計算", "id": "3-6", "text": "正確な製品原価の計算の観点からすれば，非度外視法を採用する意義は殆どないといってよい。"}, {"ch": "第4章 標準原価計算", "id": "4-16", "text": "原価管理を重視するならば，原価差異の把握方法としてはインプット法を採用するのが望ましい。"}, {"ch": "第4章 標準原価計算", "id": "4-5", "text": "理想標準原価は仕損や減損の消費余裕を一切許容しない標準原価であるから，これを達成することは現実には不可能である。"}, {"ch": "第5章 直接原価計算・短期利益計画", "id": "5-14", "text": "経営レバレッジとは，営業量の変化に対して営業利益がより大きく変化する現象をいう。"}, {"ch": "第5章 直接原価計算・短期利益計画", "id": "5-4", "text": "以上より，生産・在庫管理の見地からすれば，全部原価計算よりも直接原価計算を採用するのが望ましいといえるのである。"}, {"ch": "第6章 予算管理", "id": "6-13", "text": "計画・調整目的の観点からすれば，予算目標は，実現の見込みが高い水準(期待水準)に設定するのが望ましい。"}, {"ch": "第6章 予算管理", "id": "6-12", "text": "予算スラックの温床が，ボトムアップ型(参加型)の予算編成過程にあることは言うまでもない。"}, {"ch": "第7章 資金管理とキャッシュ・フロー管理", "id": "7-7", "text": "保守的アプローチとは，資金ショートに陥るリスクがゼロになるように，十分な量の現金資金を保有するアプローチである。"}, {"ch": "第7章 資金管理とキャッシュ・フロー管理", "id": "7-1", "text": "倒産に至る企業の多くが赤字企業であることは確かであるが，真の原因は，現金残高の不足による債務不履行にある。"}, {"ch": "第8章 差額原価収益分析", "id": "8-2", "text": "機会原価とは，特定の代替案を選択する結果として断念した機会から得られたはずの最大の利益額(キャッシュ・インフロー)をいう。"}, {"ch": "第8章 差額原価収益分析", "id": "8-1", "text": "差額原価収益分析とは意思決定のための原価計算であり，意思決定に役立つ会計情報を提供する役割を担っている。"}, {"ch": "第9章 設備投資の経済性計算", "id": "9-3", "text": "割引回収期間とは，各年度のキャッシュ・フローの現在価値で投資額を回収するまでに要する期間をいう。"}, {"ch": "第9章 設備投資の経済性計算", "id": "9-8", "text": "正味現在価値法には，各年度のキャッシュ・フローを資本コスト率で他の投資機会に再投資・運用できるという仮定が内在する。"}, {"ch": "第10章 原価管理", "id": "10-5", "text": "原価企画では，あくまでも市場ないし顧客志向を念頭におき，魅力的な製品を低価格でタイムリーに市場に投入することを目的とする。"}, {"ch": "第10章 原価管理", "id": "10-3", "text": "現代的な意味での原価管理とは，利益管理の一環としての原価管理を意味し，原価低減と原価維持(原価統制)からなる。"}, {"ch": "第11章 ABC/ABM", "id": "11-6", "text": "検査コストのような固定費は，短期的には製品の生産量とは無関係に発生するため，その意味ではコスト・ドライバーを持たないといえる。"}, {"ch": "第12章 分権化組織とグループ経営", "id": "12-8", "text": "事業部長の業績測定は，その分権的な意思決定が全社目標と整合性を有するようにコントロールすることを目的とする。"}], "経営学": [{"ch": "第1章 コーポレートファイナンス", "id": "keiei1-ch1-032", "text": "内部利益率（IRR）とは正味現在価値（NPV）をゼロにする割引率。"}, {"ch": "第1章 コーポレートファイナンス", "id": "keiei1-ch1-016", "text": "リスク資産は株式などの将来キャッシュ・フローが変動する資産（危険資産とも呼ばれる）。"}, {"ch": "第2章 インベストメント", "id": "keiei1-ch2-048", "text": "満期までの期間と金利の大小関係のことを金利の期間構造といい、この関係を示すのがイールドカーブ（利回り曲線）である。"}, {"ch": "第2章 インベストメント", "id": "keiei1-ch2-039", "text": "パッシブ運用は市場が「効率的」であることを前提に、市場平均並みの収益率を狙う運用方法。"}, {"ch": "第3章 デリバティブ", "id": "keiei1-ch3-039", "text": "絶対優位とは、一方の企業が他方に対して、固定金利と変動金利のいずれにおいても低い金利で調達できる状態をいう。"}, {"ch": "第3章 デリバティブ", "id": "keiei1-ch3-036", "text": "ゼロサムゲームとは、デリバティブ取引で買い手と売り手の損益の合計がゼロとなることをいう。"}, {"ch": "第4章 企業評価と財務分析", "id": "keiei1-ch4-044", "text": "格付けとは、企業が発行する債券の信用リスクの程度を示すものである。"}, {"ch": "第4章 企業評価と財務分析", "id": "keiei1-ch4-001", "text": "ROEは当期純利益を期首・期末平均の自己資本（簿価）で除して算定する収益性指標である。"}, {"ch": "第5章 わが国の資金調達", "id": "keiei1-ch5-001", "text": "エクイティ・ファイナンスは株式の発行による調達、デット・ファイナンスは借入金や社債など負債による調達である。"}, {"ch": "第6章 運転資本管理", "id": "keiei1-ch6-004", "text": "発注量が増加すると発注回数が減るため総発注費用は減少し、保管する在庫量が増えるため保管費用は増加するものである。"}, {"ch": "第7章 ファイナンスに関するその他の論点", "id": "keiei1-ch7-001", "text": "財務柔軟性とは、将来の投資プロジェクトに確実に投資できるよう負債による資金調達余力を残しておくことである。"}, {"ch": "第7章 ファイナンスに関するその他の論点", "id": "keiei1-ch7-028", "text": "リスクコントロールとは、損失の頻度や強度そのものを軽減し、損失の期待値を低減する手法の総称である。"}, {"ch": "第8章 ファイナンス注意ポイント", "id": "keiei1-ch8-023", "text": "レバレッジは、より少ない資金で大きな取引を行うことができるというデリバティブの特徴である。"}, {"ch": "第9章 経営管理論", "id": "keiei2-ch9-002", "text": "マズローの欲求階層説では、低次の欲求が満たされると高次の欲求へ移行し、高次から低次へ戻ることはない不可逆的な移行である。"}, {"ch": "第9章 経営管理論", "id": "keiei2-ch9-083", "text": "協働とは、複数の主体が何らかの目的を共有し、ともに力を合わせて活動することである。"}, {"ch": "第10章 経営戦略論", "id": "keiei2-ch10-123", "text": "規模の経済は単一事業の量の増大、範囲の経済は複数事業での資源の共通利用という生じ方の違いが区別の軸となる。"}, {"ch": "第10章 経営戦略論", "id": "keiei2-ch10-158", "text": "相手先ブランドで販売される製品を製造すること、または、これを製造する企業をいう。"}, {"ch": "第11章 経営組織論", "id": "keiei2-ch11-011", "text": "ライン・アンド・スタッフ組織は命令一元化に適い、ライン組織とファンクショナル組織の長所を併せ持つ。"}, {"ch": "第11章 経営組織論", "id": "keiei2-ch11-020", "text": "事業部制組織は製品別等の基準で部門を設ける組織で、職能別組織と対比される基本形態である。"}, {"ch": "第12章 技術経営", "id": "keiei2-ch12-006", "text": "創造的破壊は新結合が旧結合を駆逐する過程を指し、シュンペーターの代表的概念である。"}, {"ch": "第12章 技術経営", "id": "keiei2-ch12-026", "text": "キャズムは両者の志向の断絶を指す言葉で、普及が止まってしまう現象を指す場合もある。"}, {"ch": "第13章 経営統制", "id": "keiei2-ch13-080", "text": "法的責任とは、コンプライアンス（法令遵守）に対する責任である。"}, {"ch": "第13章 経営統制", "id": "keiei2-ch13-011", "text": "Exitは株主が株式を売却することにより企業経営を間接的にコントロールする方法である。"}, {"ch": "第14章 竹内試験委員対策", "id": "keiei2-ch14-005", "text": "人材ポートフォリオは人的資本の価値と希少性の2軸で人材を4つに類型化する。"}, {"ch": "第15章 河合試験委員対策", "id": "keiei2-ch15-001", "text": "レヴィンの組織開発モデルは、解凍・変革・再凍結の3段階からなる組織変革のモデルである。"}], "租税法": [{"ch": "第1章 租税法総論", "id": "vol1/ch01:国税と地方税", "text": "国税とは国が徴収する税金のことであり、地方税とは都道府県や市区町村が徴収する税金のことである。"}, {"ch": "第2章 法人税法総論", "id": "vol1/ch02:課税標準の計算", "text": "課税標準とは、税金を計算するうえでのベースとなる金額であり、法人税法上は各事業年度の所得の金額を用いる。"}, {"ch": "第2章 法人税法総論", "id": "vol1/ch02:益金の額", "text": "時価とは、譲渡をした資産の引渡し時における価額又はその提供をした役務につき通常得べき対価の額に相当する金額をいう。"}, {"ch": "第3章 租税公課", "id": "vol1/ch03:控除対象外消費税額等の概要", "text": "控除対象外消費税額等とは、仕入れに係る消費税等のうち、売上げに係る消費税等から控除されなかった部分の金額をいう。"}, {"ch": "第5章 減価償却", "id": "vol1/ch05:償却不足額が生じた場合（繰越償却超過額がある場合）", "text": "繰越償却超過額とは、過年度の償却超過額（過年度に損金経理した償却費のうち、税務上否認された金額）をいう。"}, {"ch": "第6章 完全支配関係法人間の取引に係る損益調整", "id": "vol1/ch06:完全支配関係の有無の判定", "text": "当事者間の完全支配関係とは、一の者が法人の発行済株式等の全部を直接もしくは間接に保有する関係をいう。"}, {"ch": "第8章 受取配当等", "id": "vol1/ch08:特別分配金の取扱い", "text": "特別分配金とは、証券投資信託の分配金のうち、元本の返還に相当するものである。"}, {"ch": "第13章 評価損益", "id": "vol1/ch13:有価証券の場合", "text": "上場有価証券等とは、取引所売買有価証券、店頭売買有価証券、その他価格公表有価証券をいう。"}, {"ch": "第15章 交際費等", "id": "vol2/ch15:取扱い", "text": "原価算入交際費等とは，取得価額に算入した交際費等の額をいう。"}, {"ch": "第16章 寄附金", "id": "vol2/ch16:寄附金の意義", "text": "寄附金とは，反対給付を伴わない贈与又は無償の供与である。"}, {"ch": "第20章 棚卸資産", "id": "vol2/ch20:期末評価の意義", "text": "棚卸資産の期末評価額は，売上原価，製造原価等の計算の基礎となるものである。"}, {"ch": "第23章 組織再編税制Ⅰ", "id": "vol2/ch23:抱合株式の取扱い（合併法人）", "text": "抱合株式とは，合併法人が合併の直前に有していた被合併法人の株式等をいう。"}, {"ch": "第23章 組織再編税制Ⅰ", "id": "vol2/ch23:意義", "text": "現物出資とは，金銭による出資に代えて，資産等を直接出資することをいう。"}, {"ch": "第30章 別表五", "id": "vol2/ch30:総論", "text": "資本金等の額とは，企業会計上の資本金及び資本剰余金に相当する概念である。"}, {"ch": "第30章 別表五", "id": "vol2/ch30:総論", "text": "利益積立金額とは，企業会計上の利益剰余金に相当する概念である。"}, {"ch": "第1章 所得税法総論", "id": "vol3/ch01:特徴", "text": "所得税とは，個人が１暦年間に獲得した所得に対して課される国税である。"}, {"ch": "第7章 各種所得金額の計算(給与所得)", "id": "vol3/ch07:計算方法", "text": "給与所得は，収入金額から概算経費としての給与所得控除額を控除することにより算定される。"}, {"ch": "第8章 各種所得金額の計算(退職所得)", "id": "vol3/ch08:死亡退職金の取扱い", "text": "死亡退職金とは，被相続人の死亡により相続人等が受ける被相続人に係る退職手当等である。"}, {"ch": "第9章 各種所得金額の計算(山林所得)", "id": "vol3/ch09:意義及び範囲", "text": "山林とは，販売を目的として相当期間に渡り管理育成を要する立木の集団をいう。"}, {"ch": "第14章 所得控除", "id": "vol3/ch14:計算構造", "text": "災害等関連支出の額とは，災害又は盗難若しくは横領に関連して，その居住者がやむを得ず支出したものをいう。"}]};
+const LS="study-typing-v1";
+let db=JSON.parse(localStorage.getItem(LS)||"{}");db.weak=db.weak||{};db.hist=db.hist||[];
+function save(){localStorage.setItem(LS,JSON.stringify(db))}
+const courseEl=document.getElementById("course");
+Object.keys(DATA).forEach(c=>{let o=document.createElement("option");o.value=c;o.textContent=c+"（"+DATA[c].length+"文）";courseEl.appendChild(o)});
+let total=Object.values(DATA).reduce((n,a)=>n+a.length,0);
+document.getElementById("counts").textContent="全"+total+"文："+Object.entries(DATA).map(([k,v])=>k+v.length+"文").join("・");
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let ty={on:false,queue:[],pos:0,chars:0,mistakes:0,sec:60,startAt:0,timer:null,done:{}};
+function pool(){
+ let items=DATA[courseEl.value].map((x,i)=>({...x,key:courseEl.value+":"+i}));
+ if(document.getElementById("range").value==="weak"){
+  let w=items.filter(x=>db.weak[x.key]);
+  if(w.length)items=w;
+ }
+ return items;
+}
+function show(){
+ let cur=ty.queue[ty.pos];
+ document.getElementById("ptext").textContent=ty.queue.length?(ty.pos+1)+"文目 / 全"+ty.queue.length+"文":"";
+ document.getElementById("pbar").style.width=ty.queue.length?((ty.pos+1)/ty.queue.length*100)+"%":"0";
+ document.getElementById("prev").disabled=ty.pos<=0;
+ document.getElementById("ch").textContent=cur?courseEl.value+"｜"+cur.ch:"";
+ renderQ("");
+ let inp=document.getElementById("inp");inp.value="";inp.focus();
+}
+function renderQ(val){
+ let cur=ty.queue[ty.pos];if(!cur)return;
+ let t=cur.text,html="";
+ for(let i=0;i<t.length;i++){
+  let cls=i<val.length?(val[i]===t[i]?"done":""):(i===val.length?"cur":"");
+  html+='<span class="'+cls+'">'+t[i].replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</span>";
+ }
+ document.getElementById("q").innerHTML=html;
+}
+function rate(){
+ let el=ty.sec>0?Math.min(ty.sec,(Date.now()-ty.startAt)/1000):(Date.now()-ty.startAt)/1000;
+ if(el<1)el=1;return Math.round(ty.chars/el*60);
+}
+function start(){
+ let sec=+document.getElementById("sec").value;
+ let list=pool(),queue=[];
+ while(queue.length<20)queue=queue.concat(shuffle(list));
+ ty={on:true,queue:queue.slice(0,20),pos:0,chars:0,mistakes:0,sec:sec,startAt:Date.now(),timer:null,done:{},missed:{}};
+ document.getElementById("result").innerHTML="";
+ show();clearInterval(ty.timer);
+ if(sec>0){ty.timer=setInterval(()=>{
+  let left=Math.max(0,Math.ceil(sec-(Date.now()-ty.startAt)/1000));
+  document.getElementById("meta").textContent="残り"+left+"秒 / 現在 "+rate()+"文字/分 / "+Math.round(rate()/5)+" WPM";
+  if(left<=0)finish();
+ },250)}else document.getElementById("meta").textContent="練習中（時間なし） / Tabでリスタート";
+}
+function rankOf(r,acc){let s=r*(acc/100);return s>=220?"S（達人級）":s>=170?"A（上級）":s>=120?"B（中級）":s>=80?"C（初級）":s>=45?"D（入門）":"E（これから）"}
+function finish(){
+ clearInterval(ty.timer);ty.on=false;
+ let r=ty.sec?Math.round(ty.chars/ty.sec*60):rate();
+ let acc=(ty.chars+ty.mistakes)?Math.round(ty.chars/(ty.chars+ty.mistakes)*100):100;
+ document.getElementById("meta").textContent="終了";
+ document.getElementById("result").innerHTML='<p class="big">'+r+'文字/分（'+Math.round(r/5)+' WPM）</p><p>正確率 '+acc+'% / 入力 '+ty.chars+'文字 / ミス '+ty.mistakes+'回 / ランク <b>'+rankOf(r,acc)+'</b></p>';
+ db.hist.push({d:new Date().toISOString().slice(0,10),course:courseEl.value,rate:r,acc:acc});save();
+}
+document.getElementById("start").onclick=start;
+document.getElementById("inp").addEventListener("input",e=>{
+ if(!ty.on)return;
+ let cur=ty.queue[ty.pos];if(!cur)return;
+ renderQ(e.target.value);
+ if(e.target.value===cur.text){
+  if(!ty.done[ty.pos]){
+   ty.done[ty.pos]=true;ty.chars+=cur.text.length;
+   if(ty.missed[ty.pos])db.weak[cur.key]=(db.weak[cur.key]||0)+1;
+   else if(db.weak[cur.key]){db.weak[cur.key]--;if(db.weak[cur.key]<=0)delete db.weak[cur.key]}
+   save();
+  }
+  if(ty.pos<ty.queue.length-1){ty.pos++;show()}
+  else if(ty.sec===0)finish();
+  else{ty.queue=ty.queue.concat(shuffle(pool()));ty.pos++;show()}
+ }
+});
+document.getElementById("inp").addEventListener("keydown",e=>{
+ if(e.key==="Tab"){e.preventDefault();start();return}
+ if(!ty.on||e.isComposing)return;
+ if(e.key.length===1){
+  let cur=ty.queue[ty.pos];if(!cur)return;
+  let exp=cur.text[e.target.value.length];
+  if(exp&&e.key!==exp){ty.mistakes++;ty.missed[ty.pos]=true}
+ }
+});
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Tab"||e.target.id==="inp")return;
+ e.preventDefault();start();
+});
+document.getElementById("next").onclick=()=>{if(ty.on&&ty.pos<ty.queue.length-1){ty.pos++;show()}};
+document.getElementById("prev").onclick=()=>{if(ty.on&&ty.pos>0){ty.pos--;show()}};
+document.getElementById("listbtn").onclick=()=>{
+ let el=document.getElementById("list");el.hidden=!el.hidden;
+ if(el.hidden)return;
+ el.innerHTML="<h2>"+courseEl.value+" 文章一覧（"+DATA[courseEl.value].length+"文）</h2>"+
+  DATA[courseEl.value].map((x,i)=>'<div class="listitem"><span class="tag">'+(i+1)+'. '+x.ch+'</span><br>'+x.text.replace(/</g,"&lt;")+"</div>").join("");
+};
+courseEl.onchange=()=>{document.getElementById("list").hidden=true};
+</script></body></html>
